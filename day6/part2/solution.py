@@ -10,7 +10,7 @@ To have the lowest chance of creating a time paradox, The Historians would like 
 
 In the above example, there are only 6 different positions where a new obstruction would cause the guard to get stuck in a loop. The diagrams of these six situations use O to mark the new obstruction, | to show a position where the guard moves up/down, - to show a position where the guard moves left/right, and + to show a position where the guard moves both up/down and left/right.
 
-Option one, put a printing press next to the guard's starting position:
+Option one, put a debuging press next to the guard's starting position:
 
 ....#.....
 ....+---+#
@@ -91,6 +91,9 @@ You need to get the guard stuck in a loop by adding a single new obstruction. Ho
 import copy
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
+
+from helpers.helpers import debug, time_it
 
 class Directions(Enum):
     UP = "^"
@@ -125,13 +128,13 @@ class GridPoint:
     def __hash__(self):
         return hash((self.row, self.column, self.direction.value))
 
-
-def main():
-    input_grid, start_position = parse_input()
+@time_it
+def main(file: str):
+    input_grid, start_position = parse_input(file)
 
     looping_obstacles = set()
     _, visited_positions = traverse_grid(input_grid, start_position)
-    print(len(visited_positions))
+    debug(len(visited_positions))
     for row_index, column_index in visited_positions:
         if input_grid[row_index][column_index] == "#":
             continue
@@ -139,7 +142,7 @@ def main():
         new_input_grid = copy.deepcopy(input_grid)
         new_input_grid[row_index][column_index] = "#"
         escaped_grid, _ = traverse_grid(new_input_grid, start_position)
-        print("Obstacle placed at", row_index, column_index, escaped_grid)
+        debug("Obstacle placed at", row_index, column_index, escaped_grid)
         if not escaped_grid:
             looping_obstacles.add((row_index, column_index))
     print(len(looping_obstacles))
@@ -156,23 +159,23 @@ def traverse_grid(input_grid, start_position):
     while True:
         next_position = get_next_position(input_grid, current_position)
         if is_out_of_bounds(input_grid, next_position):
-            print("Going Outside the grid")
+            debug("Going Outside the grid")
             escaped_grid = True
             break
 
         if input_grid[next_position.row][next_position.column] == "#":
-            # print("Obstacle at ", next_position)
+            # debug("Obstacle at ", next_position)
             next_direction = Directions.get_next_direction(current_position.direction)
             current_position = GridPoint(current_position.row, current_position.column, next_direction)
             if current_position in visited_orientations:
-                print("Loop detected")
+                debug("Loop detected")
                 break
             visited_orientations.add(current_position)
             continue
         current_position = next_position
         visited_positions.add((current_position.row, current_position.column))
         if current_position in visited_orientations:
-            print("Loop detected")
+            debug("Loop detected")
             break
         visited_orientations.add(current_position)
     return escaped_grid, visited_positions
@@ -197,9 +200,9 @@ def get_next_position(input_grid: list[list[str]], current_position: GridPoint) 
 
 
 
-def parse_input():
+def parse_input(file:str):
     input_grid = []
-    with open("input-full.txt") as f:
+    with open(file) as f:
         lines = f.read().splitlines()
         guard_position = GridPoint()
         for row, line in enumerate(lines):
@@ -207,14 +210,15 @@ def parse_input():
             if direction:
                 guard_position = GridPoint(row, column_index, direction)
             input_grid.append(list(line))
-    print(input_grid, guard_position)
+    debug(input_grid, guard_position)
     return input_grid, guard_position
 
-def _find_guard_and_direction(cell_list: list[str]):
+def _find_guard_and_direction(cell_list):
     for index, cell in enumerate(cell_list):
         if Directions.is_valid_direction(cell):
             return Directions(cell), index
     return None, -1
 
 if __name__ == "__main__":
-    main()
+    cwd = Path(__file__).parent.as_posix()
+    main(cwd+"/input-full.txt")
