@@ -7,7 +7,7 @@ from helpers.helpers import time_it, debug
 
 @time_it
 def main(file: str, debug_flag: bool):
-    debug(file, debug_flag)
+    debug(debug_flag, file)
     pass
 
 def parse_input(file: str):
@@ -15,5 +15,5 @@ def parse_input(file: str):
 
 if __name__ == "__main__":
     debug_flag = True
-    cwd = Path(__file__).parent.parent.as_posix()
+    cwd = Path(__file__).parent.as_posix()
     main(cwd + "/input.txt", debug_flag)
