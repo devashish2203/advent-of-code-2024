@@ -129,56 +129,74 @@ class GridPoint:
         return hash((self.row, self.column, self.direction.value))
 
 @time_it
-def main(file: str):
+def main(file: str, debug_flag: bool):
     input_grid, start_position = parse_input(file)
 
     looping_obstacles = set()
-    _, visited_positions = traverse_grid(input_grid, start_position)
-    debug(len(visited_positions))
-    for row_index, column_index in visited_positions:
+    _, visited_positions, visited_orientations = traverse_grid(input_grid, start_position, set())
+    print("Visited positions", len(visited_positions))
+    for (row_index, column_index), direction in visited_positions.items():
+        debug(debug_flag, row_index, column_index, direction)
+        if (row_index, column_index) == (start_position.row, start_position.column):
+            continue
         if input_grid[row_index][column_index] == "#":
             continue
 
         new_input_grid = copy.deepcopy(input_grid)
         new_input_grid[row_index][column_index] = "#"
-        escaped_grid, _ = traverse_grid(new_input_grid, start_position)
-        debug("Obstacle placed at", row_index, column_index, escaped_grid)
+        new_start_position = get_previous_position(new_input_grid, GridPoint(row_index, column_index, direction))
+        assert is_out_of_bounds(new_input_grid, new_start_position) is False, "New start position is out of bounds"
+        escaped_grid, _, _ = traverse_grid(new_input_grid, new_start_position, visited_orientations)
+        debug(debug_flag, "Obstacle placed at", row_index, column_index, escaped_grid)
         if not escaped_grid:
             looping_obstacles.add((row_index, column_index))
+    debug(debug_flag, looping_obstacles)
     print(len(looping_obstacles))
 
+def get_previous_position(input_grid: list[list[str]], current_position: GridPoint) -> GridPoint:
+    assert current_position.direction is not None
+    row, column = current_position.row, current_position.column
+    match current_position.direction:
+        case Directions.UP:
+            row += 1
+        case Directions.RIGHT:
+            column -= 1
+        case Directions.DOWN:
+            row -= 1
+        case Directions.LEFT:
+            column += 1
+    new_position = GridPoint(row, column, current_position.direction)
+    return new_position
 
-def traverse_grid(input_grid, start_position):
-    visited_positions = set()
+@time_it
+def traverse_grid(input_grid, start_position, original_visited_orientations: set[GridPoint]):
+    visited_positions: dict[tuple[int, int], Directions] = {}
     visited_orientations = set()
     current_position = start_position
-    visited_positions.add((current_position.row, current_position.column))
+    visited_positions[(current_position.row, current_position.column)] = current_position.direction
     visited_orientations.add(current_position)
 
     escaped_grid = False
     while True:
         next_position = get_next_position(input_grid, current_position)
         if is_out_of_bounds(input_grid, next_position):
-            debug("Going Outside the grid")
+            debug(debug_flag, "Going Outside the grid")
             escaped_grid = True
             break
-
         if input_grid[next_position.row][next_position.column] == "#":
             # debug("Obstacle at ", next_position)
             next_direction = Directions.get_next_direction(current_position.direction)
             current_position = GridPoint(current_position.row, current_position.column, next_direction)
-            if current_position in visited_orientations:
-                debug("Loop detected")
-                break
-            visited_orientations.add(current_position)
-            continue
-        current_position = next_position
-        visited_positions.add((current_position.row, current_position.column))
+        else:
+            current_position = next_position
+        assert current_position is not None
         if current_position in visited_orientations:
-            debug("Loop detected")
+            debug(debug_flag, "Loop detected")
             break
+        if visited_positions.get((current_position.row, current_position.column), None) is None:
+            visited_positions[(current_position.row, current_position.column)] = current_position.direction
         visited_orientations.add(current_position)
-    return escaped_grid, visited_positions
+    return escaped_grid, visited_positions, visited_orientations
 
 def is_out_of_bounds(input_grid: list[list[str]], current_position: GridPoint) -> bool:
     return current_position.row < 0 or current_position.row >= len(input_grid) or current_position.column < 0 or current_position.column >= len(input_grid[0])
@@ -210,7 +228,7 @@ def parse_input(file:str):
             if direction:
                 guard_position = GridPoint(row, column_index, direction)
             input_grid.append(list(line))
-    debug(input_grid, guard_position)
+    debug(debug_flag, input_grid, guard_position)
     return input_grid, guard_position
 
 def _find_guard_and_direction(cell_list):
@@ -221,4 +239,6 @@ def _find_guard_and_direction(cell_list):
 
 if __name__ == "__main__":
     cwd = Path(__file__).parent.as_posix()
-    main(cwd+"/input-full.txt")
+    global debug_flag
+    debug_flag = False
+    main(cwd+"/input-full.txt", debug_flag)

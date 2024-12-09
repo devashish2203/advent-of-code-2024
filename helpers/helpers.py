@@ -17,7 +17,8 @@ def time_it(func):
     def wrapper(*args, **kwargs):
         start_time = time.time()
         result = func(*args, **kwargs)
-        print("--- %s seconds ---" % (time.time() - start_time))
+        time_taken = time.time() - start_time
+        print(f"Time taken for {func.__name__} is {time_taken:f} seconds")
         return result
 
     return wrapper
