@@ -3,10 +3,11 @@ import time
 
 def pprint(*args):
     if len(args) == 1 and isinstance(args[0], list):
-        for item in args[0]:
-            print(item)
-    else:
-        print(*args)
+        if len(args[0]) > 0 and isinstance(args[0][0], list):
+            for item in args[0]:
+                print(item)
+            return
+    print(*args)
 
 def debug(debug=False, *args):
     if debug:
